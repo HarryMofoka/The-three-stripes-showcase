@@ -10,7 +10,9 @@
 "use client";
 
 import { MainStudioModel } from "@/components/models/MainStudioModel";
+import { SHIRT_CATALOG_LIST } from "@/lib/constants/catalog";
 import { View } from "@react-three/drei";
+import Link from "next/link";
 import { useState } from "react";
 import { useMediaQuery } from "react-responsive";
 
@@ -41,10 +43,26 @@ export default function Home() {
         />
       </View>
 
-      {/* Prompt text */}
-      <p className="absolute z-10 top-11/12 place-self-center text-white/80 md:text-xs text-[10px] font-medium tracking-wider">
-        SELECT A PRODUCT TO BEGIN
-      </p>
+      {/* Prompt text & keyboard-accessible collection links */}
+      <div className="fixed z-20 bottom-12 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2">
+        <p className="text-white/80 md:text-xs text-[10px] font-medium tracking-wider">
+          SELECT A PRODUCT TO BEGIN
+        </p>
+        <nav
+          aria-label="Shirt editions"
+          className="flex items-center gap-2 rounded-full border border-white/15 bg-black/50 px-3 py-1 backdrop-blur-md"
+        >
+          {SHIRT_CATALOG_LIST.map((item) => (
+            <Link
+              key={item.slug}
+              href={`/shirts/${item.slug}`}
+              className="rounded-full px-2.5 py-0.5 text-[10px] uppercase tracking-widest text-white/85 hover:bg-white hover:text-black transition"
+            >
+              {item.slug}
+            </Link>
+          ))}
+        </nav>
+      </div>
 
       {/* Mobile-only carousel arrows */}
       <button

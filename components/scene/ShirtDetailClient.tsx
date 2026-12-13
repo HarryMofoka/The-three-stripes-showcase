@@ -2,6 +2,7 @@
 
 import Scene from "@/components/scene/Scene";
 import ScrollIndicator from "@/components/ui/ScrollIndicator";
+import ProductDrawer from "@/components/ui/ProductDrawer";
 import type { ShirtType } from "@/lib/constants/textures";
 
 interface ShirtDetailClientProps {
@@ -15,6 +16,7 @@ export default function ShirtDetailClient({
     <>
       <Scene shirtType={shirtType} />
       <ScrollIndicator shirtType={shirtType} />
+      <ProductDrawer shirtType={shirtType} />
     </>
   );
 }
