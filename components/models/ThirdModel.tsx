@@ -107,10 +107,17 @@ const ThirdModel = ({ shirtType }: ThirdModelProps) => {
    * Opens the collection page in a new tab.
    * FIX: Added noopener,noreferrer to prevent tabnabbing attacks.
    */
-  const handleButtonClick = useCallback((e: ThreeEvent<MouseEvent>) => {
-    e.stopPropagation();
-    window.open("https://www.google.com", "_blank", "noopener,noreferrer");
-  }, []);
+  const handleButtonClick = useCallback(
+    (e: ThreeEvent<MouseEvent>) => {
+      e.stopPropagation();
+      const baseUrl =
+        process.env.NEXT_PUBLIC_STOREFRONT_URL ||
+        "https://www.adidas.com/us/originals";
+      const targetUrl = `${baseUrl}${baseUrl.includes("?") ? "&" : "?"}variant=${encodeURIComponent(shirtType)}`;
+      window.open(targetUrl, "_blank", "noopener,noreferrer");
+    },
+    [shirtType],
+  );
 
   // FIX: Clean up cursor style on unmount (prevents stuck pointer)
   useEffect(() => {

@@ -18,7 +18,7 @@ import { useMediaQuery } from "react-responsive";
 const SHIRT_COUNT = 3;
 
 export default function Home() {
-  const isMobile = useMediaQuery({ maxWidth: 400 });
+  const isMobile = useMediaQuery({ maxWidth: 768 });
   const [currentIndex, setCurrentIndex] = useState(1); // Start centered on sport
 
   /** Move carousel to the previous shirt (clamped to 0) */
@@ -47,14 +47,20 @@ export default function Home() {
       </p>
 
       {/* Mobile-only carousel arrows */}
-      <div
+      <button
         id="left-icon"
-        className="absolute z-20 top-10/12 left-1/12 bg-white mask-[url(/icons/left.svg)] size-12 mask-no-repeat border hover-animation md:hidden block"
+        type="button"
+        aria-label="Previous shirt"
+        disabled={currentIndex === 0}
+        className="absolute z-20 top-10/12 left-1/12 bg-white mask-[url(/icons/left.svg)] size-12 mask-no-repeat border hover-animation md:hidden block disabled:opacity-30 disabled:cursor-not-allowed"
         onClick={handlePrev}
       />
-      <div
+      <button
         id="right-icon"
-        className="absolute z-20 top-10/12 right-1/12 bg-white mask-[url(/icons/right.svg)] size-12 mask-no-repeat border hover-animation md:hidden block"
+        type="button"
+        aria-label="Next shirt"
+        disabled={currentIndex === SHIRT_COUNT - 1}
+        className="absolute z-20 top-10/12 right-1/12 bg-white mask-[url(/icons/right.svg)] size-12 mask-no-repeat border hover-animation md:hidden block disabled:opacity-30 disabled:cursor-not-allowed"
         onClick={handleNext}
       />
     </>

@@ -96,15 +96,11 @@ const MusicStreamLine = ({ color }: MusicStreamLineProps) => {
 
   return (
     <>
-      {/* Prompt shown until the user's first click */}
+      {/* Prompt shown until the user's first click (pointer-events-none so it never blocks 3D clicks) */}
       {!isFirstInteraction && (
         <div
-          className={clsx(
-            "fixed inset-0 flex flex-col items-center justify-end bottom-2 transition-opacity duration-700 animate-pulse",
-            isFirstInteraction
-              ? "opacity-0 pointer-events-none"
-              : "opacity-100",
-          )}
+          aria-hidden="true"
+          className="fixed inset-0 pointer-events-none flex flex-col items-center justify-end bottom-2 transition-opacity duration-700 animate-pulse opacity-100"
         >
           <p
             className={clsx(
@@ -118,9 +114,16 @@ const MusicStreamLine = ({ color }: MusicStreamLineProps) => {
       )}
 
       {/* Clickable visualizer bars + hidden audio element */}
-      <div
-        onClick={() => setIsPlay(!isPlay)}
-        className="flex justify-center items-center size-7 hover-animation"
+      <button
+        type="button"
+        aria-label={isPlay ? "Mute background audio" : "Play background audio"}
+        aria-pressed={isPlay}
+        onClick={(e) => {
+          e.stopPropagation();
+          setIsFirstInteraction(true);
+          setIsPlay((prev) => !prev);
+        }}
+        className="flex justify-center items-center size-7 hover-animation bg-transparent border-none p-0 cursor-pointer"
       >
         <div ref={divRef} className="flex gap-1">
           <div className={clsx("w-0.5 h-1", color)} />
@@ -136,7 +139,7 @@ const MusicStreamLine = ({ color }: MusicStreamLineProps) => {
           preload="metadata"
           loop
         />
-      </div>
+      </button>
     </>
   );
 };

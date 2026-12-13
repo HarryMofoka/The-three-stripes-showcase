@@ -15,6 +15,7 @@ import * as THREE from "three";
 import { useGLTF } from "@react-three/drei";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
+import { useMediaQuery } from "react-responsive";
 
 import { useMainStudioTextures } from "@/lib/hooks/useTextures";
 import { useMaterials } from "@/lib/hooks/useMaterials";
@@ -104,6 +105,7 @@ export function MainStudioModel({ currentIndex, scale }: MainStudioModelProps) {
   const meshRefs = useRef<(THREE.Mesh | null)[]>([]);
   const tlRefs = useRef<GSAPTimeline[]>([]);
   const router = useRouter();
+  const isMobileCarousel = useMediaQuery({ maxWidth: 768 });
 
   // -------------------------------------------------------------------------
   // Prefetch detail pages for instant navigation
@@ -194,45 +196,53 @@ export function MainStudioModel({ currentIndex, scale }: MainStudioModelProps) {
   });
 
   // -------------------------------------------------------------------------
-  // Mobile carousel — shift shirts when currentIndex changes
+  // Mobile carousel — deterministic absolute positions/rotations per index
   // -------------------------------------------------------------------------
   useGSAP(() => {
-    if (window.innerWidth > 768) return;
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const duration = prefersReducedMotion ? 0 : 0.6;
 
-    for (let i = 0; i < meshRefs.current.length; i++) {
-      const mesh = meshRefs.current[i];
-      if (!mesh) return;
-
-      switch (currentIndex) {
-        case 0:
-          gsap.to(mesh.position, { x: mesh.position.x - 0.65 });
-          gsap.to(mesh.rotation, { y: 0 });
-          // FIX: Optional chaining instead of non-null assertions
-          meshRefs.current[0]?.position &&
-            gsap.to(meshRefs.current[0].position, { z: 0 });
-          meshRefs.current[1]?.position &&
-            gsap.to(meshRefs.current[1].position, { z: -0.45 });
-          setEnvMaterial(mats.whiteStudio);
-          break;
-        case 1:
-          gsap.to(mesh.position, {
-            x: shirts[i].position[0],
-            z: shirts[i].position[2],
-          });
-          setEnvMaterial(mats.redStudio);
-          break;
-        case 2:
-          gsap.to(mesh.position, { x: mesh.position.x + 0.65 });
-          gsap.to(mesh.rotation, { y: 0 });
-          meshRefs.current[2]?.position &&
-            gsap.to(meshRefs.current[2].position, { z: 0 });
-          meshRefs.current[1]?.position &&
-            gsap.to(meshRefs.current[1].position, { z: -0.45 });
-          setEnvMaterial(mats.grayStudio);
-          break;
+    if (!isMobileCarousel) {
+      for (let i = 0; i < shirts.length; i++) {
+        const mesh = meshRefs.current[i];
+        if (!mesh) continue;
+        gsap.to(mesh.position, {
+          x: shirts[i].position[0],
+          z: shirts[i].position[2],
+          duration,
+        });
+        gsap.to(mesh.rotation, {
+          y: shirts[i].rotation[1],
+          duration,
+        });
       }
+      return;
     }
-  }, [currentIndex]);
+
+    const xShift = currentIndex === 0 ? -0.65 : currentIndex === 2 ? 0.65 : 0;
+    const targetEnv =
+      currentIndex === 0
+        ? mats.whiteStudio
+        : currentIndex === 2
+          ? mats.grayStudio
+          : mats.redStudio;
+
+    for (let i = 0; i < shirts.length; i++) {
+      const mesh = meshRefs.current[i];
+      if (!mesh) continue;
+
+      const targetX = shirts[i].position[0] + xShift;
+      const targetZ = i === currentIndex ? 0 : -0.45;
+      const targetRotY =
+        currentIndex === 1 ? shirts[i].rotation[1] : 0;
+
+      gsap.to(mesh.position, { x: targetX, z: targetZ, duration });
+      gsap.to(mesh.rotation, { y: targetRotY, duration });
+    }
+    setEnvMaterial(targetEnv);
+  }, [currentIndex, isMobileCarousel]);
 
   // -------------------------------------------------------------------------
   // Event handlers
