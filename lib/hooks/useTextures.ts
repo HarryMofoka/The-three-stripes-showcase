@@ -7,7 +7,7 @@
 
 import * as THREE from "three";
 import { useTexture, useVideoTexture } from "@react-three/drei";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo } from "react";
 
 import {
   ENVIRONMENT_PATHS,
@@ -73,6 +73,12 @@ export function useShirtEnvCube(shirtType: ShirtType): THREE.CubeTexture {
     return tex;
   }, [path]);
 
+  useEffect(() => {
+    return () => {
+      env.dispose();
+    };
+  }, [env]);
+
   return env;
 }
 
@@ -104,16 +110,15 @@ function useModifiedTextures(
   setModifier: boolean,
 ) {
   const textures = useTexture(paths);
-  const hasModified = useRef(false);
 
-  // Only modify texture properties once (not every render)
-  if (setModifier && !hasModified.current) {
+  useEffect(() => {
+    if (!setModifier) return;
     Object.values(textures).forEach((tex) => {
       tex.flipY = false;
       tex.colorSpace = THREE.SRGBColorSpace;
+      tex.needsUpdate = true;
     });
-    hasModified.current = true;
-  }
+  }, [textures, setModifier]);
 
   return textures;
 }

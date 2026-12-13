@@ -1,46 +1,45 @@
 /**
- * @file Preloads all critical 3D assets on mount.
+ * @file Route-scoped 3D asset preloader.
  *
- * Calls `useGLTF.preload()` and `useTexture.preload()` for every
- * model and texture in the project so Drei's `useProgress` hook
- * can track loading progress in the LoadingSkeleton overlay.
- *
- * This component renders nothing — it exists solely for its side effects.
+ * Preloads only the assets required for the active route (home studio vs.
+ * the currently viewed shirt slug) so initial page loads avoid fetching
+ * unrelated variant textures and cube maps.
  */
+
+"use client";
+
+import { useEffect } from "react";
+import { useParams, usePathname } from "next/navigation";
+import { useGLTF, useTexture } from "@react-three/drei";
 
 import {
   ENVIRONMENT_PATHS,
   STUDIO_TEXTURES,
   MODEL_PATHS,
   CUBE_MAP_FACES,
-  VALID_SHIRT_SLUGS,
-  type ShirtType,
 } from "@/lib/constants/textures";
-import { useGLTF, useTexture } from "@react-three/drei";
+import { isValidShirtSlug } from "@/lib/utils/validation";
 
 const AssetsPreload = () => {
-  // -------------------------------------------------------------------------
-  // Preload all GLB models
-  // -------------------------------------------------------------------------
-  Object.values(MODEL_PATHS).forEach((path) => {
-    useGLTF.preload(path);
-  });
+  const pathname = usePathname();
+  const params = useParams();
 
-  // -------------------------------------------------------------------------
-  // Preload main studio textures (home page)
-  // -------------------------------------------------------------------------
-  Object.values(STUDIO_TEXTURES.main).forEach((path) => {
-    if (typeof path === "string") {
-      useTexture.preload(path);
+  useEffect(() => {
+    const slug = params?.slug;
+
+    if (pathname === "/" || !isValidShirtSlug(slug)) {
+      useGLTF.preload(MODEL_PATHS.mainStudio);
+      Object.values(STUDIO_TEXTURES.main).forEach((path) => {
+        if (typeof path === "string") {
+          useTexture.preload(path);
+        }
+      });
+      return;
     }
-  });
 
-  // -------------------------------------------------------------------------
-  // Preload all per-shirt textures (detail pages)
-  // -------------------------------------------------------------------------
-  VALID_SHIRT_SLUGS.forEach((shirtType: ShirtType) => {
-    const shirtSection = STUDIO_TEXTURES.shirts[shirtType];
-
+    // Detail page: preload shared shirt models + active variant textures only
+    useGLTF.preload(MODEL_PATHS.shirtScrolling);
+    const shirtSection = STUDIO_TEXTURES.shirts[slug];
     Object.values(shirtSection).forEach((section) => {
       if (typeof section === "object" && section !== null) {
         Object.values(section).forEach((texturePath) => {
@@ -50,18 +49,12 @@ const AssetsPreload = () => {
         });
       }
     });
-  });
 
-  // -------------------------------------------------------------------------
-  // Preload cube-map environment faces for each shirt
-  // -------------------------------------------------------------------------
-  VALID_SHIRT_SLUGS.forEach((shirtType: ShirtType) => {
     CUBE_MAP_FACES.forEach((side) => {
-      useTexture.preload(`${ENVIRONMENT_PATHS[shirtType]}${side}`);
+      useTexture.preload(`${ENVIRONMENT_PATHS[slug]}${side}`);
     });
-  });
+  }, [pathname, params?.slug]);
 
-  // This component only exists for preloading side effects
   return null;
 };
 

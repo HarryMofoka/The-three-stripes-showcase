@@ -12,7 +12,7 @@
 import * as THREE from "three";
 import { useGLTF, useMask } from "@react-three/drei";
 import { useGSAP } from "@gsap/react";
-import { type RefObject, useMemo, useRef } from "react";
+import { type RefObject, useEffect, useMemo, useRef } from "react";
 import gsap from "gsap";
 import { useMediaQuery } from "react-responsive";
 
@@ -111,6 +111,14 @@ export function SecondModel({ shirtType }: SecondModelProps) {
       }),
     [textColor, stencil],
   );
+
+  // Dispose manually allocated materials on unmount or dependency change
+  useEffect(() => {
+    return () => {
+      textsMaterial.dispose();
+      marqueeMaterial.dispose();
+    };
+  }, [textsMaterial, marqueeMaterial]);
 
   // -------------------------------------------------------------------------
   // Main scroll animation

@@ -14,9 +14,9 @@ import ViewCanvas from "@/components/canvas/ViewCanvas";
 import Header from "@/components/ui/Header";
 import Footer from "@/components/ui/Footer";
 
-// Load Mulish font with Cyrillic subset for international support
+// Load Mulish font with Latin and Cyrillic subsets
 const mulish = Mulish({
-  subsets: ["cyrillic"],
+  subsets: ["latin", "cyrillic"],
 });
 
 /** Page metadata for SEO */

@@ -1,17 +1,10 @@
 /**
- * @file Root Three.js canvas wrapper.
- *
- * Renders a fixed, full-viewport Canvas that hosts all 3D views.
- * Uses Drei's `<View.Port>` system so each page section can define
- * its own 3D content via `<View>` components in the React tree.
- *
- * Also applies the Three.js loading manager patch to prevent
- * React "setState during render" warnings.
+ * @file Root Three.js canvas wrapper with WebGL ErrorBoundary and context-loss recovery.
  */
 
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import React, { Component, Suspense, useEffect, useState } from "react";
 import { Canvas } from "@react-three/fiber";
 import { View } from "@react-three/drei";
 
@@ -20,44 +13,99 @@ import LoadingSkeleton from "@/components/ui/LoadingSkeleton";
 import AssetsPreload from "./AssetsPreload";
 import { patchThreeLoadingManager } from "@/lib/utils/patchThreeLoadingManager";
 
-// Patch the loading manager once at module scope (before any assets load)
 patchThreeLoadingManager();
 
-/**
- * Global Three.js canvas positioned behind all page content.
- *
- * - Fixed position covers the entire viewport.
- * - Camera is set at a comfortable distance for the shirt models.
- * - Event source is set to `document.body` for cross-view pointer events.
- * - Stencil buffer is enabled for the mask/reveal transitions.
- */
+interface ErrorBoundaryState {
+  hasError: boolean;
+}
+
+class WebGLErrorBoundary extends Component<
+  { children: React.ReactNode },
+  ErrorBoundaryState
+> {
+  state: ErrorBoundaryState = { hasError: false };
+
+  static getDerivedStateFromError(): ErrorBoundaryState {
+    return { hasError: true };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div
+          role="alert"
+          className="fixed inset-0 z-0 flex flex-col items-center justify-center bg-zinc-950 text-white p-6 text-center"
+        >
+          <p className="text-sm font-semibold tracking-wider uppercase">
+            3D WebGL View Unavailable
+          </p>
+          <p className="mt-2 max-w-md text-xs text-zinc-400">
+            Your browser or graphics driver could not initialize the 3D scene.
+            You can still browse the product catalog using the navigation controls.
+          </p>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 const ViewCanvas = () => {
-  // Defer event source to avoid SSR mismatch (document doesn't exist on server)
   const [eventSource, setEventSource] = useState<HTMLElement | null>(null);
+  const [contextLost, setContextLost] = useState(false);
 
   useEffect(() => {
     setEventSource(document.body);
   }, []);
 
+  if (contextLost) {
+    return (
+      <div
+        role="alert"
+        className="fixed inset-0 z-0 flex flex-col items-center justify-center bg-zinc-950 text-white p-6 text-center"
+      >
+        <p className="text-sm font-semibold tracking-wider uppercase">
+          WebGL Context Lost
+        </p>
+        <button
+          type="button"
+          onClick={() => setContextLost(false)}
+          className="mt-3 rounded border border-white/25 px-4 py-1.5 text-xs uppercase tracking-wider hover:bg-white/10 cursor-pointer"
+        >
+          Restore 3D View
+        </button>
+      </div>
+    );
+  }
+
   return (
-    <Canvas
-      style={{ position: "fixed", inset: 0, overflow: "hidden" }}
-      camera={{ position: [0, 0.7, 3], fov: 30 }}
-      eventSource={eventSource ?? undefined}
-      eventPrefix="client"
-      gl={{ stencil: true }}
-    >
-      {/* Preload all critical assets so the loading screen can track progress */}
-      <AssetsPreload />
-
-      {/* Suspense boundary shows loading UI while models/textures download */}
-      <Suspense fallback={<LoadingSkeleton />}>
-        <View.Port />
-      </Suspense>
-
-      {/* Mouse-tracked camera rig for subtle parallax effect */}
-      <Rig />
-    </Canvas>
+    <WebGLErrorBoundary>
+      <Canvas
+        style={{ position: "fixed", inset: 0, overflow: "hidden" }}
+        camera={{ position: [0, 0.7, 3], fov: 30 }}
+        eventSource={eventSource ?? undefined}
+        eventPrefix="client"
+        gl={{ stencil: true }}
+        onCreated={({ gl }) => {
+          const canvas = gl.domElement;
+          const handleLost = (e: Event) => {
+            e.preventDefault();
+            setContextLost(true);
+          };
+          const handleRestored = () => {
+            setContextLost(false);
+          };
+          canvas.addEventListener("webglcontextlost", handleLost, false);
+          canvas.addEventListener("webglcontextrestored", handleRestored, false);
+        }}
+      >
+        <AssetsPreload />
+        <Suspense fallback={<LoadingSkeleton />}>
+          <View.Port />
+        </Suspense>
+        <Rig />
+      </Canvas>
+    </WebGLErrorBoundary>
   );
 };
 
